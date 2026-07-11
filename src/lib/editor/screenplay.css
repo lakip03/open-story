@@ -1,0 +1,57 @@
+/* Screenplay Page Contract (01-UI-SPEC.md, EDIT-03). Indents are relative to the
+ * content box, which already carries the 1.5in left / 1.0in right page margin from
+ * setup.ts — so these values are "from the left margin" per the contract. 1in = 96px.
+ * Line-height stays 1.0 (Courier Prime 12pt, 6 lines/inch). One continuous page column;
+ * vertical pagination is Phase 2. Applied as CM6 line classes over an unmodified buffer. */
+
+.cm-line.fountain-scene_heading {
+  text-transform: uppercase; /* render-only courtesy; buffer casing is D-02 (plan 01-04) */
+  font-weight: 600;
+}
+
+.cm-line.fountain-action {
+  /* flush left, full 6.0in content column */
+}
+
+.cm-line.fountain-character {
+  padding-left: 2.2in;
+  text-transform: uppercase;
+}
+
+.cm-line.fountain-dialogue {
+  padding-left: 1.0in;
+  max-width: 3.5in;
+}
+
+.cm-line.fountain-parenthetical {
+  padding-left: 1.6in;
+  max-width: 2.5in;
+}
+
+.cm-line.fountain-transition {
+  text-align: right;
+  text-transform: uppercase;
+}
+
+.cm-line.fountain-centered {
+  text-align: center;
+}
+
+.cm-line.fountain-title_page {
+  /* flush left, above the first page */
+}
+
+/* Semantic (non-printing) constructs render in muted ink — never a hue (DESIGN: no
+ * color coding inside the script). */
+.cm-line.fountain-section {
+  color: var(--color-ink-muted);
+  font-weight: 600;
+}
+
+.cm-line.fountain-synopsis,
+.cm-line.fountain-note,
+.cm-line.fountain-boneyard,
+.cm-line.fountain-page_break,
+.cm-line.fountain-lyric {
+  color: var(--color-ink-muted);
+}
