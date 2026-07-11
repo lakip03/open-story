@@ -4,6 +4,7 @@
   "description": "Open-source, offline-first screenwriting desktop app (Fountain).",
   "license": "MIT",
   "type": "module",
+  "packageManager": "pnpm@10.32.1",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
