@@ -1,28 +1,38 @@
 <script lang="ts">
-  import { onMount } from "svelte";
   import type { EditorView } from "@codemirror/view";
   import { createEditor } from "./lib/editor/setup";
+  import WelcomeScreen from "./lib/components/WelcomeScreen.svelte";
+  import { setProjectPath, type ProjectLoad } from "./lib/ipc";
 
-  let host: HTMLDivElement;
+  let host = $state<HTMLDivElement | undefined>();
+  let loaded = $state<ProjectLoad | null>(null);
+  let view: EditorView | undefined;
 
-  // Placeholder doc until project open/create lands (plan 01-04+).
-  const placeholder = `INT. LIGHTHOUSE - NIGHT
-
-The lamp turns. Rain lashes the glass.
-
-THOMAS
-Start writing. Everything saves to your disk as plain text you own.
-`;
-
-  onMount(() => {
-    const view: EditorView = createEditor(host, placeholder);
-    return () => view.destroy();
+  // Mount the editor ONCE, after a project loads (RESEARCH anti-pattern: never rebuild
+  // reactively — it wipes undo history). The `!view` guard makes this create-once.
+  $effect(() => {
+    if (loaded && host && !view) {
+      view = createEditor(host, loaded.text);
+      view.dispatch({ selection: { anchor: view.state.doc.length } }); // cursor at end (D-07)
+      view.focus();
+    }
   });
+
+  $effect(() => () => view?.destroy());
 </script>
 
-<main class="field">
-  <div class="mount" bind:this={host}></div>
-</main>
+{#if !loaded}
+  <WelcomeScreen
+    onProject={(p) => {
+      setProjectPath(p.path);
+      loaded = p;
+    }}
+  />
+{:else}
+  <main class="field">
+    <div class="mount" bind:this={host}></div>
+  </main>
+{/if}
 
 <style>
   :global(body) {
