@@ -1,6 +1,8 @@
-import { EditorState } from "@codemirror/state";
+import { EditorState, type Extension } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
+import { fountainDecorations } from "./decorations";
+import "./screenplay.css";
 
 // The white 8.5in page column in Courier Prime. Per-element indents (character,
 // dialogue, transition…) arrive in plan 01-03 as line decorations over the buffer.
@@ -25,28 +27,31 @@ const pageTheme = EditorView.theme({
   },
 });
 
+/** The shipped extension set. Exported so tests assert against the REAL config
+ *  (EDIT-10 undo depth), not a copy. */
+export const baseExtensions: Extension[] = [
+  // minDepth raised to satisfy EDIT-10 (unlimited undo) — default is 100 and prunes.
+  history({ minDepth: 1_000_000 }),
+  keymap.of([...defaultKeymap, ...historyKeymap]),
+  EditorView.lineWrapping,
+  // Render the canonical Fountain buffer as an industry-formatted page (EDIT-03).
+  fountainDecorations,
+  // CM6 does not enable native spellcheck by itself (RESEARCH Pattern 6, frontend half).
+  // ponytail: SPELL-01 verified on macOS — WKWebView gives context-menu suggestions but
+  // draws NO red underline (accepted for Phase 1). Upgrade path: Rust `spellbook` if drift bites.
+  EditorView.contentAttributes.of({
+    spellcheck: "true",
+    autocorrect: "off",
+    autocapitalize: "off",
+  }),
+  pageTheme,
+];
+
 /** Mount a CodeMirror 6 editor for the screenplay buffer. Create ONCE (onMount);
  *  never rebuild reactively or undo history is wiped (RESEARCH anti-pattern). */
 export function createEditor(parent: HTMLElement, doc: string): EditorView {
   return new EditorView({
     parent,
-    state: EditorState.create({
-      doc,
-      extensions: [
-        // minDepth raised to satisfy EDIT-10 (unlimited undo) — default is 100 and prunes.
-        history({ minDepth: 1_000_000 }),
-        keymap.of([...defaultKeymap, ...historyKeymap]),
-        EditorView.lineWrapping,
-        // CM6 does not enable native spellcheck by itself (RESEARCH Pattern 6, frontend half).
-        // ponytail: SPELL-01 verified on macOS — WKWebView gives context-menu suggestions but
-        // draws NO red underline (accepted for Phase 1). Upgrade path: Rust `spellbook` if drift bites.
-        EditorView.contentAttributes.of({
-          spellcheck: "true",
-          autocorrect: "off",
-          autocapitalize: "off",
-        }),
-        pageTheme,
-      ],
-    }),
+    state: EditorState.create({ doc, extensions: baseExtensions }),
   });
 }
