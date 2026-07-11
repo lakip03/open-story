@@ -1,2 +1,13 @@
 # GSD planning docs — kept local per project config (commit_docs: false)
 .planning/
+graphify-out/
+.claude/
+.impeccable/
+
+# Frontend build artifacts
+node_modules/
+dist/
+
+# Tauri / Rust build artifacts
+src-tauri/target/
+src-tauri/gen/

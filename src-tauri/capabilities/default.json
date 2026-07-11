@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Core defaults plus native dialog only — no fs plugin (RESEARCH Security Domain V4).",
+  "windows": ["main"],
+  "permissions": ["core:default", "dialog:default"]
+}

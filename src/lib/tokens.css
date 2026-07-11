@@ -1,0 +1,33 @@
+/* UI-SPEC design tokens (01-UI-SPEC.md). Hex fallback first, OKLCH where supported. */
+:root {
+  --color-paper: #ffffff;
+  --color-chrome: #eceef2;
+  --color-accent: #2c5fbe;
+  --color-destructive: #d13438;
+  --color-ink: #24272e;
+  --color-ink-muted: #575e6b;
+  --color-border: #d6dae1;
+
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+  --space-2xl: 48px;
+  --space-3xl: 64px;
+
+  --font-ui: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-script: "Courier Prime", ui-monospace, "Courier New", monospace;
+}
+
+@supports (color: oklch(1 0 0)) {
+  :root {
+    --color-paper: oklch(1 0 0);
+    --color-chrome: oklch(0.945 0.005 255);
+    --color-accent: oklch(0.5 0.16 255);
+    --color-destructive: oklch(0.55 0.2 25);
+    --color-ink: oklch(0.25 0.01 255);
+    --color-ink-muted: oklch(0.45 0.015 255);
+    --color-border: oklch(0.88 0.008 255);
+  }
+}
