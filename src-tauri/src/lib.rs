@@ -1,3 +1,6 @@
+mod project;
+mod save;
+
 // WebKitGTK (Linux) needs spellcheck enabled explicitly, languages set FIRST
 // (RESEARCH Pattern 6). WebView2 (Windows) is default-on; WKWebView (macOS)
 // honors the contentAttributes spellcheck flag set on the frontend (setup.ts).
@@ -16,6 +19,11 @@ fn enable_spellcheck(window: &tauri::WebviewWindow) {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .invoke_handler(tauri::generate_handler![
+            project::create_project,
+            project::open_project,
+            save::save_screenplay,
+        ])
         .setup(|_app| {
             #[cfg(target_os = "linux")]
             {
