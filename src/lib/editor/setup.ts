@@ -38,6 +38,8 @@ export function createEditor(parent: HTMLElement, doc: string): EditorView {
         keymap.of([...defaultKeymap, ...historyKeymap]),
         EditorView.lineWrapping,
         // CM6 does not enable native spellcheck by itself (RESEARCH Pattern 6, frontend half).
+        // ponytail: SPELL-01 verified on macOS — WKWebView gives context-menu suggestions but
+        // draws NO red underline (accepted for Phase 1). Upgrade path: Rust `spellbook` if drift bites.
         EditorView.contentAttributes.of({
           spellcheck: "true",
           autocorrect: "off",
