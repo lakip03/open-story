@@ -21,6 +21,16 @@ export const ADVANCE_MAP: Record<string, FountainElement> = {
   transition: "scene_heading",
 };
 
+/** Writer-facing display names for the six cyclable elements (status bar + menu). */
+export const ELEMENT_NAMES: Record<string, string> = {
+  scene_heading: "Scene Heading",
+  action: "Action",
+  character: "Character",
+  dialogue: "Dialogue",
+  parenthetical: "Parenthetical",
+  transition: "Transition",
+};
+
 // Forcing mark per type, inserted ONLY when inference alone wouldn't match (D-02).
 const MARK: Partial<Record<FountainElement, string>> = {
   scene_heading: ".",
