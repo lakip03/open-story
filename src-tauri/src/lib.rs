@@ -1,3 +1,4 @@
+mod backup;
 mod project;
 mod save;
 
@@ -23,6 +24,7 @@ pub fn run() {
             project::create_project,
             project::open_project,
             save::save_screenplay,
+            backup::snapshot_backup,
         ])
         .setup(|_app| {
             #[cfg(target_os = "linux")]

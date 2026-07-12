@@ -100,6 +100,9 @@ pub fn open_project(path: String) -> Result<ProjectLoad, String> {
     let manifest: ProjectManifest =
         serde_json::from_str(&manifest_str).map_err(|e| format!("project.json is not valid: {e}"))?;
     let text = read_capped(&dir.join("screenplay.fountain"), MAX_FOUNTAIN, "screenplay.fountain")?;
+    // Snapshot-on-open (D-11) — best-effort: a failed backup must never block opening
+    // the writer's work (e.g. read-only .bak). No-op when backups is off (D-12).
+    let _ = crate::backup::take_snapshot(&dir);
     Ok(ProjectLoad {
         path: dir.to_string_lossy().into_owned(),
         text,
