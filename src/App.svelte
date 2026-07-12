@@ -3,11 +3,21 @@
   import { EditorView, keymap } from "@codemirror/view";
   import { Prec, StateEffect } from "@codemirror/state";
   import { getCurrentWindow } from "@tauri-apps/api/window";
+  import { PhysicalSize } from "@tauri-apps/api/dpi";
   import { createEditor } from "./lib/editor/setup";
   import WelcomeScreen from "./lib/components/WelcomeScreen.svelte";
   import StatusBar from "./lib/components/StatusBar.svelte";
   import SaveErrorBanner from "./lib/components/SaveErrorBanner.svelte";
-  import { setProjectPath, markDirty, flush, type ProjectLoad } from "./lib/ipc";
+  import {
+    setProjectPath,
+    markDirty,
+    flush,
+    loadSession,
+    saveSession,
+    startBackupTimer,
+    stopBackupTimer,
+    type ProjectLoad,
+  } from "./lib/ipc";
 
   let host = $state<HTMLDivElement | undefined>();
   let loaded = $state<ProjectLoad | null>(null);
@@ -32,8 +42,35 @@
         ]),
       });
       view.focus();
+      // Restore where the writer left off (D-08), then start the rolling-backup timer.
+      void hydrate(loaded.path);
+      startBackupTimer();
     }
   });
+
+  // Reopen puts the writer back where they were: cursor position and window size come
+  // from the OS app-data dir (D-08) — the project folder itself stays authored-only.
+  async function hydrate(path: string): Promise<void> {
+    const s = await loadSession(path);
+    if (!s || !view) return;
+    const cursor = Math.min(Math.max(s.cursor, 0), view.state.doc.length); // clamp to doc
+    view.dispatch({ selection: { anchor: cursor }, scrollIntoView: true });
+    if (s.windowSize) {
+      const [w, h] = s.windowSize;
+      await getCurrentWindow().setSize(new PhysicalSize(w, h));
+    }
+  }
+
+  // Snapshot the volatile state (grows opaquely in later plans — cursor + window now).
+  async function persistSession(): Promise<void> {
+    const path = loaded?.path;
+    if (!path || !view) return;
+    const size = await getCurrentWindow().innerSize();
+    await saveSession(path, {
+      cursor: view.state.selection.main.head,
+      windowSize: [size.width, size.height],
+    });
+  }
 
   $effect(() => () => view?.destroy());
 
@@ -45,13 +82,18 @@
     const unlisten: Array<() => void> = [];
     win
       .onFocusChanged(({ payload: focused }) => {
-        if (!focused) void flush();
+        if (!focused) {
+          void flush();
+          void persistSession(); // save cursor/window on blur alongside the text (D-08)
+        }
       })
       .then((u) => unlisten.push(u));
     win
       .onCloseRequested(async (e) => {
         e.preventDefault();
+        stopBackupTimer();
         await flush();
+        await persistSession(); // final session snapshot before the window goes away
         await win.destroy();
       })
       .then((u) => unlisten.push(u));

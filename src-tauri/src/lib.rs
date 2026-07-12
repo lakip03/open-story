@@ -1,6 +1,7 @@
 mod backup;
 mod project;
 mod save;
+mod session;
 
 // WebKitGTK (Linux) needs spellcheck enabled explicitly, languages set FIRST
 // (RESEARCH Pattern 6). WebView2 (Windows) is default-on; WKWebView (macOS)
@@ -25,6 +26,8 @@ pub fn run() {
             project::open_project,
             save::save_screenplay,
             backup::snapshot_backup,
+            session::save_session,
+            session::load_session,
         ])
         .setup(|_app| {
             #[cfg(target_os = "linux")]

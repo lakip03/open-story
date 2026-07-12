@@ -38,6 +38,51 @@ export function pickFolder(defaultPath?: string): Promise<string | null> {
   return open({ directory: true, defaultPath }) as Promise<string | null>;
 }
 
+// --- Session state in app-data (D-08) + rolling-backup timer (D-11) ---
+// Opaque JSON to Rust — the webview owns this schema, so later plans add keys
+// (e.g. navigator width in 01-06) with zero Rust changes.
+export interface SessionState {
+  cursor: number;
+  windowSize?: [number, number];
+  navigatorWidth?: number;
+}
+
+export async function loadSession(projectPath: string): Promise<SessionState | null> {
+  const json = await invoke<string | null>("load_session", { projectPath });
+  return json ? (JSON.parse(json) as SessionState) : null;
+}
+
+export function saveSession(projectPath: string, state: SessionState): Promise<void> {
+  return invoke("save_session", { projectPath, json: JSON.stringify(state) });
+}
+
+/** Snapshot the screenplay into .bak/ (no-op when backups opted out — Rust decides). */
+export function snapshotBackup(projectPath: string): Promise<void> {
+  return invoke("snapshot_backup", { projectPath });
+}
+
+const BACKUP_INTERVAL_MS = 600_000; // D-11: ~10 min snapshot cadence while editing
+let backupTimer: ReturnType<typeof setInterval> | null = null;
+let editedSinceBackup = false; // only snapshot when the doc actually changed
+
+/** Start the rolling-backup interval for the open project; snapshots only when edits
+ *  occurred since the last tick (D-11). Idempotent — clears any prior timer. */
+export function startBackupTimer(): void {
+  stopBackupTimer();
+  backupTimer = setInterval(() => {
+    const path = currentPath;
+    if (path && editedSinceBackup) {
+      editedSinceBackup = false;
+      void snapshotBackup(path);
+    }
+  }, BACKUP_INTERVAL_MS);
+}
+
+export function stopBackupTimer(): void {
+  if (backupTimer) clearInterval(backupTimer);
+  backupTimer = null;
+}
+
 // The open project's folder path — saves target it. Set on create/open.
 let currentPath: string | null = null;
 export function setProjectPath(p: string): void {
@@ -61,6 +106,7 @@ let saving = false; // one in-flight save at a time (Pitfall 5)
 /** Editor changed — remember the latest text and (re)arm the idle debounce. */
 export function markDirty(text: string): void {
   dirtyText = text;
+  editedSinceBackup = true; // D-11: the next backup tick has something to snapshot
   if (timer) clearTimeout(timer);
   timer = setTimeout(() => {
     timer = null;
