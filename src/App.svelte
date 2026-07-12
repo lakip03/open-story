@@ -8,6 +8,10 @@
   import WelcomeScreen from "./lib/components/WelcomeScreen.svelte";
   import StatusBar from "./lib/components/StatusBar.svelte";
   import SaveErrorBanner from "./lib/components/SaveErrorBanner.svelte";
+  import SceneNavigator, {
+    navigatorOpen,
+    toggleNavigator,
+  } from "./lib/components/SceneNavigator.svelte";
   import {
     setProjectPath,
     markDirty,
@@ -21,7 +25,9 @@
 
   let host = $state<HTMLDivElement | undefined>();
   let loaded = $state<ProjectLoad | null>(null);
-  let view: EditorView | undefined;
+  // $state so SceneNavigator receives the view reactively once it's created.
+  let view = $state<EditorView | undefined>();
+  let navWidth = $state(260); // px; restored from + persisted to the session (D-08)
 
   // Mount the editor ONCE, after a project loads (RESEARCH anti-pattern: never rebuild
   // reactively — it wipes undo history). The `!view` guard makes this create-once.
@@ -53,6 +59,7 @@
   async function hydrate(path: string): Promise<void> {
     const s = await loadSession(path);
     if (!s || !view) return;
+    if (s.navigatorWidth) navWidth = s.navigatorWidth;
     const cursor = Math.min(Math.max(s.cursor, 0), view.state.doc.length); // clamp to doc
     view.dispatch({ selection: { anchor: cursor }, scrollIntoView: true });
     if (s.windowSize) {
@@ -69,7 +76,21 @@
     await saveSession(path, {
       cursor: view.state.selection.main.head,
       windowSize: [size.width, size.height],
+      navigatorWidth: navWidth,
     });
+  }
+
+  // Drag the divider to resize the navigator (clamped); width persists on blur/close.
+  function startResize(e: PointerEvent): void {
+    e.preventDefault();
+    const move = (ev: PointerEvent) =>
+      (navWidth = Math.min(480, Math.max(160, ev.clientX)));
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
   }
 
   $effect(() => () => view?.destroy());
@@ -110,7 +131,23 @@
   />
 {:else}
   <div class="app">
-    <main class="field"><div class="mount" bind:this={host}></div></main>
+    <div class="body">
+      {#if $navigatorOpen}
+        <div class="nav-wrap" style="width: {navWidth}px">
+          <button class="nav-hide" aria-label="Hide scene navigator" onclick={toggleNavigator}>
+            ‹
+          </button>
+          <SceneNavigator {view} />
+          <!-- svelte-ignore a11y_no_static_element_interactions -->
+          <div class="resizer" onpointerdown={startResize}></div>
+        </div>
+      {:else}
+        <button class="nav-show" aria-label="Show scene navigator" onclick={toggleNavigator}>
+          ›
+        </button>
+      {/if}
+      <main class="field"><div class="mount" bind:this={host}></div></main>
+    </div>
     <SaveErrorBanner />
     <StatusBar />
   </div>
@@ -125,6 +162,54 @@
     height: 100vh;
     display: flex;
     flex-direction: column;
+  }
+  .body {
+    flex: 1;
+    display: flex;
+    min-height: 0;
+  }
+  .nav-wrap {
+    position: relative;
+    flex-shrink: 0;
+    border-right: 1px solid var(--color-border);
+    /* Panel show/hide ≤150ms ease-out (UI-SPEC Motion). */
+    transition: width 150ms ease-out;
+  }
+  .resizer {
+    position: absolute;
+    top: 0;
+    right: -3px;
+    width: 6px;
+    height: 100%;
+    cursor: col-resize;
+    z-index: 1;
+  }
+  .nav-hide,
+  .nav-show {
+    position: absolute;
+    top: var(--space-sm);
+    z-index: 2;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--color-ink-muted);
+    font-size: 15px;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .nav-hide {
+    right: var(--space-xs);
+  }
+  .nav-show {
+    align-self: flex-start;
+    margin: var(--space-sm) 0 0 var(--space-xs);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .nav-wrap {
+      transition: none;
+    }
   }
   .field {
     flex: 1;
