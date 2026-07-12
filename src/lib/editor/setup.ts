@@ -2,6 +2,7 @@ import { EditorState, type Extension } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { fountainDecorations } from "./decorations";
+import { elementKeys, pendingElement, elementStatus } from "./elements";
 import "./screenplay.css";
 
 // The white 8.5in page column in Courier Prime. Per-element indents (character,
@@ -36,6 +37,11 @@ export const baseExtensions: Extension[] = [
   EditorView.lineWrapping,
   // Render the canonical Fountain buffer as an industry-formatted page (EDIT-03).
   fountainDecorations,
+  // Tab/Enter element engine (EDIT-01, KEY-01): Prec.highest keymap + pending-element
+  // state + the status-bar element tracker. One element-truth source (classifyDoc).
+  elementKeys,
+  pendingElement,
+  elementStatus,
   // CM6 does not enable native spellcheck by itself (RESEARCH Pattern 6, frontend half).
   // ponytail: SPELL-01 verified on macOS — WKWebView gives context-menu suggestions but
   // draws NO red underline (accepted for Phase 1). Upgrade path: Rust `spellbook` if drift bites.
