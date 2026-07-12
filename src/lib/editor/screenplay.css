@@ -55,3 +55,27 @@
 .cm-line.fountain-lyric {
   color: var(--color-ink-muted);
 }
+
+/* SmartType autocomplete popup (EDIT-02, D-13) — the SmartTypePopup contract, the
+ * visual language ElementMenu mirrors: chrome panel, 13px body, accent-only on the
+ * selected item (UI-SPEC accent-reserved #3). */
+.cm-tooltip.cm-tooltip-autocomplete {
+  background: var(--color-chrome);
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.16);
+  font-family: var(--font-ui);
+}
+.cm-tooltip-autocomplete > ul {
+  font-size: 13px;
+  max-height: 16em;
+}
+.cm-tooltip-autocomplete > ul > li {
+  padding: var(--space-xs) var(--space-sm);
+  color: var(--color-ink);
+  line-height: 1.5;
+}
+.cm-tooltip-autocomplete > ul > li[aria-selected] {
+  background: var(--color-accent);
+  color: #fff;
+}

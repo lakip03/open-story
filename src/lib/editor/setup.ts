@@ -3,6 +3,7 @@ import { EditorView, keymap } from "@codemirror/view";
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { fountainDecorations } from "./decorations";
 import { elementKeys, pendingElement, elementStatus } from "./elements";
+import { smartTypeExt } from "./smarttype";
 import "./screenplay.css";
 
 // The white 8.5in page column in Courier Prime. Per-element indents (character,
@@ -42,6 +43,8 @@ export const baseExtensions: Extension[] = [
   elementKeys,
   pendingElement,
   elementStatus,
+  // SmartType context-aware autocomplete (EDIT-02) — reads the same classifier.
+  smartTypeExt,
   // CM6 does not enable native spellcheck by itself (RESEARCH Pattern 6, frontend half).
   // ponytail: SPELL-01 verified on macOS — WKWebView gives context-menu suggestions but
   // draws NO red underline (accepted for Phase 1). Upgrade path: Rust `spellbook` if drift bites.
