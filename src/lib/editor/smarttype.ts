@@ -15,7 +15,6 @@ import {
   type CompletionResult,
 } from "@codemirror/autocomplete";
 import { classifyDoc } from "./classify";
-import { pendingElement } from "./elements";
 
 export type SmartKind = "character" | "location" | "time" | "transition";
 
@@ -47,15 +46,25 @@ export function contextAt(state: EditorState, pos: number): SmartKind | null {
     return sep >= 0 && col > sep + 2 ? "time" : "location";
   }
 
-  // Character / transition come from the classifier, or the pending element for a
-  // blank line the writer is about to type into (before it parses — plan note).
-  const cls = classifyDoc(state.doc.toString().split("\n"))[line.number - 1]?.type;
-  const pending = state.field(pendingElement, false);
-  const pendingHere =
-    pending && state.doc.lineAt(pending.pos).number === line.number ? pending.element : null;
+  // Character / transition, once the classifier can see them.
+  const lines = state.doc.toString().split("\n");
+  const cls = classifyDoc(lines)[line.number - 1]?.type;
+  if (cls === "character") return "character";
+  if (cls === "transition") return "transition";
 
-  if (cls === "character" || pendingHere === "character") return "character";
-  if (cls === "transition" || pendingHere === "transition") return "transition";
+  // Cue-in-progress: the writer is typing an uppercase (or @-forced) name on a
+  // fresh line whose next line is still blank, so Fountain (and the classifier)
+  // can't recognize a cue yet — it needs a non-blank line below or a leading @
+  // (classify.ts:191). If we've reached here the classifier already didn't call
+  // it a cue, so a still-blank line below is implied. Fire the character context
+  // so SmartType shows in the natural top-down flow; the doc-derived-only option
+  // list keeps the popup closed on a fresh script with no matching name.
+  const trimmed = text.trim();
+  const blankAbove = line.number === 1 || lines[line.number - 2]?.trim() === "";
+  const looksLikeCue =
+    trimmed.startsWith("@") ||
+    (trimmed.length > 0 && trimmed === trimmed.toUpperCase() && /[A-Za-z]/.test(trimmed));
+  if (blankAbove && looksLikeCue) return "character";
   return null;
 }
 
