@@ -17,7 +17,7 @@ export const ADVANCE_MAP: Record<string, FountainElement> = {
   action: "action",
   character: "dialogue",
   parenthetical: "dialogue",
-  dialogue: "action",
+  dialogue: "dialogue", // Enter continues the speech; a blank line exits (see advanceElement)
   transition: "scene_heading",
 };
 
@@ -41,7 +41,7 @@ const MARK: Partial<Record<FountainElement, string>> = {
 const UPPERCASE = new Set<FountainElement>(["scene_heading", "character", "transition"]);
 // Advancing out of these stays inside the dialogue block (single newline); every
 // other advance crosses a block boundary and needs Fountain's blank line (D-03).
-const STAY_IN_BLOCK = new Set<FountainElement>(["character", "parenthetical"]);
+const STAY_IN_BLOCK = new Set<FountainElement>(["character", "parenthetical", "dialogue"]);
 
 /** Cased + paren-wrapped raw content for a target type, existing forcing mark stripped. */
 function styleContent(orig: string, type: FountainElement, keepCase: boolean): string {
@@ -146,7 +146,10 @@ export function advanceElement(view: EditorView): boolean {
   // Commit the current line (casing/marks only — the line is already placed).
   const committed = withForcingMark(lines.slice(), idx, styleContent(lines[idx], cur, false), cur);
   const newlines = STAY_IN_BLOCK.has(cur) ? "\n" : "\n\n";
-  const next = ADVANCE_MAP[cur] ?? "action";
+  // Double-Enter on an empty dialogue line exits the speech (the blank line is itself
+  // the block separator, so this still uses the single-newline path above).
+  const next =
+    cur === "dialogue" && lines[idx].trim() === "" ? "action" : ADVANCE_MAP[cur] ?? "action";
 
   const line = state.doc.line(lineNo);
   const insert = committed + newlines;
