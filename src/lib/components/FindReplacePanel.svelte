@@ -23,6 +23,12 @@
 
   let search = $state("");
   let replace = $state("");
+  // Panel owns its expand state so Cmd/Ctrl+F (mode="find") can reveal replace; the
+  // effect keeps Cmd+Alt+F / Ctrl+H (mode="replace") opening straight into replace.
+  let showReplace = $state(mode === "replace");
+  $effect(() => {
+    if (mode === "replace") showReplace = true;
+  });
   let caseSensitive = $state(false);
   let total = $state(0);
   let current = $state(0); // 1-based index of the current match; 0 = none focused
@@ -65,6 +71,13 @@
 
 <div class="find" role="search">
   <div class="row">
+    <button
+      class="ico"
+      onclick={() => (showReplace = !showReplace)}
+      aria-label="Toggle replace"
+      aria-expanded={showReplace}
+      title="Replace"
+    >{showReplace ? "⌄" : "›"}</button>
     <input
       bind:this={findInput}
       bind:value={search}
@@ -85,7 +98,7 @@
     <button class="ico close" onclick={onClose} aria-label="Close find" title="Close (Esc)">✕</button>
   </div>
 
-  {#if mode === "replace"}
+  {#if showReplace}
     <div class="row">
       <input
         bind:value={replace}
