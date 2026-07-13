@@ -100,6 +100,30 @@ describe("optionsFor — doc-derived + defaults (D-14)", () => {
   });
 });
 
+describe("contextAt — character-cue-in-progress (Gap 2)", () => {
+  // Natural top-down flow: the writer starts a new cue line (blank above, still
+  // blank below) so the classifier calls it action — contextAt must still see a cue.
+  const doc = "INT. HOUSE - DAY\n\nSARAH\nHi.\n\nSAR";
+
+  test("'character' for an in-progress cue the classifier can't see yet", () => {
+    const s = mk(doc, doc.length); // cursor after the trailing "SAR"
+    expect(contextAt(s, s.selection.main.head)).toBe("character");
+  });
+
+  test("smartType surfaces a matching prior name for the in-progress cue", () => {
+    const s = mk(doc, doc.length);
+    const r = smartType(new CompletionContext(s, s.selection.main.head, false));
+    expect(r).not.toBeNull();
+    expect(r!.options.map((o) => o.label)).toContain("SARAH");
+  });
+
+  test("no popup on a fresh script with no prior cue (doc-derived only)", () => {
+    const s = mk("SAR", 3);
+    const r = smartType(new CompletionContext(s, s.selection.main.head, false));
+    expect(r).toBeNull();
+  });
+});
+
 describe("smartType source — popup only while matches exist (D-13)", () => {
   test("returns a result with options for a matching prefix", () => {
     const doc = "INT. LIGHTHOUSE - DAY\n\nAction.\n\nEXT. LIG";
