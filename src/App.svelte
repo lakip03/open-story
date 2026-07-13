@@ -12,6 +12,7 @@
     navigatorOpen,
     toggleNavigator,
   } from "./lib/components/SceneNavigator.svelte";
+  import FindReplacePanel from "./lib/components/FindReplacePanel.svelte";
   import {
     setProjectPath,
     markDirty,
@@ -28,6 +29,12 @@
   // $state so SceneNavigator receives the view reactively once it's created.
   let view = $state<EditorView | undefined>();
   let navWidth = $state(260); // px; restored from + persisted to the session (D-08)
+  let findMode = $state<"find" | "replace" | null>(null); // find/replace panel (EDIT-09)
+
+  function closeFind(): void {
+    findMode = null; // panel clears its own highlight on unmount
+    view?.focus();
+  }
 
   // Mount the editor ONCE, after a project loads (RESEARCH anti-pattern: never rebuild
   // reactively — it wipes undo history). The `!view` guard makes this create-once.
@@ -93,6 +100,30 @@
     window.addEventListener("pointerup", up);
   }
 
+  // KEY-01 — one capture-phase keydown handler for every app-level shortcut (RESEARCH
+  // Open Question 3: webview keydown, not native menus, for Phase 1). Capture phase +
+  // stopPropagation so combos the editor's CM keymap also binds (e.g. Mod-ArrowUp/Down =
+  // doc start/end) never double-fire. Mod = Cmd on macOS, Ctrl elsewhere.
+  // ponytail: webview keydown; native menu accelerators are a later-phase polish upgrade.
+  // Registered combos: Esc (close find), Mod-f (find), Mod-Alt-f/Ctrl-h (replace),
+  //   Mod-n (new), Mod-o (open), Mod-\ (navigator), Mod-Up/Down (prev/next scene).
+  // Editor keeps: Tab/Enter/Mod-e (01-04), Mod-s (01-02), undo/redo (CM defaults).
+  const isMac = navigator.platform.toLowerCase().includes("mac");
+  function handleKey(e: KeyboardEvent): void {
+    if (!loaded) return; // WelcomeScreen owns its own buttons
+    const mod = isMac ? e.metaKey : e.ctrlKey;
+    const take = () => {
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    const k = e.key.toLowerCase();
+
+    if (e.key === "Escape" && findMode) return take(), closeFind();
+    if (mod && !e.altKey && !e.shiftKey && k === "f") return take(), void (findMode = "find");
+    if (mod && isMac && e.altKey && k === "f") return take(), void (findMode = "replace");
+    if (mod && !isMac && k === "h") return take(), void (findMode = "replace");
+  }
+
   $effect(() => () => view?.destroy());
 
   // Window lifecycle: flush on blur, and flush-then-close on quit so the final write
@@ -122,6 +153,8 @@
   });
 </script>
 
+<svelte:window onkeydowncapture={handleKey} />
+
 {#if !loaded}
   <WelcomeScreen
     onProject={(p) => {
@@ -131,6 +164,9 @@
   />
 {:else}
   <div class="app">
+    {#if findMode && view}
+      <FindReplacePanel {view} mode={findMode} onClose={closeFind} />
+    {/if}
     <div class="body">
       {#if $navigatorOpen}
         <div class="nav-wrap" style="width: {navWidth}px">

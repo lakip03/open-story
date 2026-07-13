@@ -56,6 +56,18 @@
   color: var(--color-ink-muted);
 }
 
+/* Find/replace match highlight (EDIT-09, D-16). All matches get a subtle fill; the
+ * current match is the one reserved accent use in the editor text (UI-SPEC accent-
+ * reserved #4). Painted by setup.ts's searchHighlight ViewPlugin, not CM's built-in. */
+.cm-line .os-search-match {
+  background: var(--color-border);
+  border-radius: 2px;
+}
+.cm-line .os-search-match-current {
+  background: var(--color-accent);
+  color: #fff;
+}
+
 /* SmartType autocomplete popup (EDIT-02, D-13) — the SmartTypePopup contract, the
  * visual language ElementMenu mirrors: chrome panel, 13px body, accent-only on the
  * selected item (UI-SPEC accent-reserved #3). */
