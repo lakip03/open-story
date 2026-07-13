@@ -1,4 +1,4 @@
-import { StateField, type EditorState, type Extension } from "@codemirror/state";
+import { StateField, type EditorState } from "@codemirror/state";
 import { Decoration, type DecorationSet, EditorView } from "@codemirror/view";
 import { classifyDoc, type FountainElement } from "./classify";
 
@@ -51,7 +51,7 @@ function build(state: EditorState): DecorationSet {
  *  concealing forcing marks off the caret line and revealing them on it.
  *  ponytail: full-doc rebuild per change/caret move — regex/line is low-ms at feature
  *  length; upgrade path is a viewport-only ViewPlugin if profiling shows lag (RESEARCH A7). */
-export const fountainDecorations: Extension = StateField.define<DecorationSet>({
+export const fountainDecorations = StateField.define<DecorationSet>({
   create: (state) => build(state),
   update: (deco, tr) => (tr.docChanged || tr.selection ? build(tr.state) : deco),
   provide: (f) => EditorView.decorations.from(f),
