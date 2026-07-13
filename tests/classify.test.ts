@@ -86,6 +86,12 @@ test("buildSceneIndex extracts scenes and sections in document order", () => {
   expect(s2).toEqual([{ n: 1, slug: "INT. OFFICE - DAY", line: 6 }]);
 });
 
+test("a bare '.' is a forced scene heading; '..' is the escape, not a heading", () => {
+  expect(classifyDoc(["."])[0].type).toBe("scene_heading");
+  expect(classifyDoc([".INT. HOUSE"])[0].type).toBe("scene_heading");
+  expect(classifyDoc([".."])[0].type).not.toBe("scene_heading");
+});
+
 test("CYCLE_ORDER is the six writer-facing elements in D-01 order", () => {
   expect(CYCLE_ORDER).toEqual([
     "scene_heading",
