@@ -21,8 +21,11 @@
     saveSession,
     startBackupTimer,
     stopBackupTimer,
+    pickFolder,
+    openProject,
     type ProjectLoad,
   } from "./lib/ipc";
+  import { classifyDoc, buildSceneIndex } from "./lib/editor/classify";
 
   let host = $state<HTMLDivElement | undefined>();
   let loaded = $state<ProjectLoad | null>(null);
@@ -122,6 +125,53 @@
     if (mod && !e.altKey && !e.shiftKey && k === "f") return take(), void (findMode = "find");
     if (mod && isMac && e.altKey && k === "f") return take(), void (findMode = "replace");
     if (mod && !isMac && k === "h") return take(), void (findMode = "replace");
+    if (mod && k === "n") return take(), void newProject();
+    if (mod && k === "o") return take(), void openFolderShortcut();
+    if (mod && e.key === "\\") return take(), void toggleNavigator();
+    if (mod && e.key === "ArrowDown") return take(), void jumpScene(1);
+    if (mod && e.key === "ArrowUp") return take(), void jumpScene(-1);
+  }
+
+  // New/open swap the project: flush + tear the editor down so the create-once $effect
+  // re-mounts for the next doc. New routes through WelcomeScreen (Create + Open live
+  // there); Open goes straight to the native picker.
+  async function newProject(): Promise<void> {
+    await flush();
+    stopBackupTimer();
+    view?.destroy();
+    view = undefined;
+    loaded = null;
+  }
+
+  async function openFolderShortcut(): Promise<void> {
+    const picked = await pickFolder();
+    if (!picked) return;
+    await flush();
+    stopBackupTimer();
+    const p = await openProject(picked);
+    view?.destroy();
+    view = undefined;
+    setProjectPath(p.path);
+    loaded = p;
+  }
+
+  // Jump to the next/previous scene heading relative to the cursor, using the ONE scene
+  // model (buildSceneIndex over classifyDoc) — no second scene index. No-op at the edges.
+  function jumpScene(dir: 1 | -1): void {
+    if (!view) return;
+    const lines = view.state.doc.toString().split("\n");
+    const { scenes } = buildSceneIndex(classifyDoc(lines), lines);
+    if (!scenes.length) return;
+    const cur = view.state.doc.lineAt(view.state.selection.main.head).number;
+    const target =
+      dir > 0 ? scenes.find((s) => s.line > cur) : [...scenes].reverse().find((s) => s.line < cur);
+    if (!target) return;
+    const pos = view.state.doc.line(target.line).from;
+    view.dispatch({
+      selection: { anchor: pos },
+      effects: EditorView.scrollIntoView(pos, { y: "center" }),
+    });
+    view.focus();
   }
 
   $effect(() => () => view?.destroy());
