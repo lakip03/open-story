@@ -1,0 +1,67 @@
+import { EditorState } from "@codemirror/state";
+import { describe, expect, test } from "vitest";
+import { concealMark, fountainDecorations } from "../src/lib/editor/decorations";
+
+describe("concealMark — the single leading forcing-mark char to hide (Obsidian-style)", () => {
+  test("character cue: @ is the concealed mark", () => {
+    expect(concealMark("character", "@SARAH")).toBe("@");
+  });
+  test("forced scene heading: leading . is concealed", () => {
+    expect(concealMark("scene_heading", ".INT. HOUSE")).toBe(".");
+  });
+  test('".." escape is NOT a heading mark (nothing to conceal)', () => {
+    expect(concealMark("scene_heading", "..forced escape")).toBe("");
+  });
+  test("prefix-inferred heading has no mark", () => {
+    expect(concealMark("scene_heading", "INT. HOUSE - DAY")).toBe("");
+  });
+  test("forced action: leading ! is concealed", () => {
+    expect(concealMark("action", "!forced action")).toBe("!");
+  });
+  test("transition: leading > is concealed", () => {
+    expect(concealMark("transition", "> CUT")).toBe(">");
+  });
+  test("dialogue has no forcing mark", () => {
+    expect(concealMark("dialogue", "hello there")).toBe("");
+  });
+});
+
+// A Decoration.replace over one char has from < to; a Decoration.line is a point at
+// line start (from === to). Count the conceal (replace) ranges to assert reveal-on-caret.
+function concealCount(state: EditorState): number {
+  const set = state.field(fountainDecorations);
+  let n = 0;
+  const iter = set.iter();
+  while (iter.value) {
+    if (iter.to > iter.from) n++;
+    iter.next();
+  }
+  return n;
+}
+
+describe("build — conceals marks off the caret line, reveals on it (D-02, render-only)", () => {
+  const doc = "@SARAH\nHello."; // forced character cue then dialogue
+
+  test("caret elsewhere: the @ mark is concealed", () => {
+    const state = EditorState.create({
+      doc,
+      extensions: [fountainDecorations],
+      selection: { anchor: doc.length }, // caret on the dialogue line
+    });
+    expect(concealCount(state)).toBe(1);
+  });
+
+  test("caret on the marked line: the @ mark is revealed (no conceal)", () => {
+    const state = EditorState.create({
+      doc,
+      extensions: [fountainDecorations],
+      selection: { anchor: 0 }, // caret on the @SARAH line
+    });
+    expect(concealCount(state)).toBe(0);
+  });
+
+  test("canonical buffer is never mutated (D-02)", () => {
+    const state = EditorState.create({ doc, extensions: [fountainDecorations] });
+    expect(state.doc.toString()).toBe(doc);
+  });
+});
