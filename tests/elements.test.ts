@@ -40,8 +40,27 @@ test("ADVANCE_MAP encodes Final Draft element-to-follow defaults (D-01)", () => 
     action: "action",
     character: "dialogue",
     parenthetical: "dialogue",
-    dialogue: "action",
+    dialogue: "dialogue",
     transition: "scene_heading",
+  });
+});
+
+describe("dialogue continuation — Enter continues the block, double-Enter exits", () => {
+  test("Enter on a non-empty dialogue line adds ONE newline, pending dialogue", () => {
+    const v = mk("\nSARAH\nHello.", 12); // cursor at end of the "Hello." dialogue line
+    expect(currentElement(v.state)).toBe("dialogue");
+    const before = v.state.doc.length;
+    advanceElement(v);
+    expect(v.state.doc.length - before).toBe(1); // ONE newline
+    expect(currentElement(v.state)).toBe("dialogue"); // keep typing dialogue
+  });
+
+  test("second Enter on the empty dialogue line exits to action", () => {
+    const v = mk("\nSARAH\nHello.", 12);
+    advanceElement(v); // now on an empty pending-dialogue line
+    expect(currentElement(v.state)).toBe("dialogue");
+    advanceElement(v); // double-Enter -> exit
+    expect(currentElement(v.state)).toBe("action");
   });
 });
 
