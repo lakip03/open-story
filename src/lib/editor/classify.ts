@@ -131,7 +131,7 @@ export function classifyDoc(lines: readonly string[]): LineClass[] {
       push("character");
       continue;
     }
-    if (/^\.[^.]/.test(raw)) {
+    if (/^\.(?!\.)/.test(raw)) {
       dialogueActive = false;
       push("scene_heading");
       continue;
