@@ -122,6 +122,9 @@ Pre-existing `tsc --noEmit` errors in files this plan did not touch (`src/lib/ed
 - SmartType character context now works in the natural writing flow; ready for interactive UAT re-test of Gap 2 (D4 above — human judgment).
 - Full suite green: 44/44 Vitest tests pass (`pnpm exec vitest run`).
 
+## Self-Check: PASSED
+All modified files present; all task/metadata commits (`0153f5c`, `07dcca0`, `b6f2584`) found in git history.
+
 ---
 *Phase: 01-write-save-a-formatted-screenplay*
 *Completed: 2026-07-13*
