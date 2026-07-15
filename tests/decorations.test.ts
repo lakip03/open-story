@@ -6,6 +6,8 @@ import {
   fountainDecorations,
   hideForcingMarks,
 } from "../src/lib/editor/decorations";
+import { baseExtensions } from "../src/lib/editor/setup";
+import { advanceElement, currentElement } from "../src/lib/editor/elements";
 
 describe("concealMark — the single leading forcing-mark char to hide (Obsidian-style)", () => {
   test("character cue: @ is the concealed mark", () => {
@@ -82,5 +84,53 @@ describe("build — conceals marks off the caret line, reveals on it (D-02, rend
   test("canonical buffer is never mutated (D-02)", () => {
     const state = EditorState.create({ doc, extensions: [fountainDecorations] });
     expect(state.doc.toString()).toBe(doc);
+  });
+});
+
+// Headless EditorView shim (node has no DOM) — same pattern as elements.test.ts:
+// routes dispatch through EditorState.update so pendingElement + fountainDecorations update.
+function mk(doc: string, cursor = doc.length): EditorView {
+  const holder = {
+    composing: false,
+    state: EditorState.create({ doc, extensions: baseExtensions, selection: { anchor: cursor } }),
+    dispatch(spec: Parameters<EditorState["update"]>[0]) {
+      holder.state = holder.state.update(spec).state;
+    },
+  };
+  return holder as unknown as EditorView;
+}
+
+// The `fountain-<element>` class of the LINE decoration starting at `pos` (from === to),
+// or null if none. Line decorations are zero-width points at line start.
+function lineClassAt(state: EditorState, pos: number): string | null {
+  const iter = state.field(fountainDecorations).iter();
+  let cls: string | null = null;
+  while (iter.value) {
+    if (iter.from === pos && iter.to === iter.from) {
+      const c = (iter.value.spec as { class?: string }).class;
+      if (c) cls = c;
+    }
+    iter.next();
+  }
+  return cls;
+}
+
+describe("build — the pending (empty) line is indented to its element (caret-position fix)", () => {
+  test("empty line after dialogue renders fountain-dialogue so the caret sits at the dialogue indent", () => {
+    const v = mk("\nSARAH\nHello."); // cursor at end of the "Hello." dialogue line
+    advanceElement(v); // Enter → new empty line, pending dialogue (the screenshot state)
+    expect(currentElement(v.state)).toBe("dialogue");
+    const emptyLine = v.state.doc.lineAt(v.state.selection.main.head);
+    expect(emptyLine.text).toBe(""); // the line really is empty
+    expect(lineClassAt(v.state, emptyLine.from)).toBe("fountain-dialogue");
+  });
+
+  test("a plain blank separator with NO pending element stays flush-left (D-03 unchanged)", () => {
+    const state = EditorState.create({
+      doc: "Action line.\n\nMore action.",
+      extensions: baseExtensions,
+      selection: { anchor: 0 },
+    });
+    expect(lineClassAt(state, state.doc.line(2).from)).toBeNull();
   });
 });

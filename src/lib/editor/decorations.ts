@@ -1,6 +1,7 @@
 import { Compartment, Facet, StateField, type EditorState } from "@codemirror/state";
 import { Decoration, type DecorationSet, EditorView } from "@codemirror/view";
 import { classifyDoc, type FountainElement } from "./classify";
+import { pendingElement } from "./elements";
 
 // Preference facet: true = conceal the forcing mark on EVERY line incl. the caret line
 // (always-hide, the caret-bug fix); false = reveal-on-caret (the prior 01-08 behavior).
@@ -43,10 +44,22 @@ function build(state: EditorState): DecorationSet {
   for (let i = 1; i <= doc.lines; i++) lines.push(doc.line(i).text);
   const cursorLine = doc.lineAt(state.selection.main.head).number;
   const hideAll = state.facet(hideForcingMarks);
+  // The element a freshly-advanced empty line is waiting to become (elements.ts). An empty
+  // line has no classifier content, so without this its caret sits at the action margin
+  // while typed text lands at the element's indent — the "caret not where it writes" bug.
+  // Give that one line its pending element's indent class (Final Draft parity, same truth
+  // source the status bar / Tab-Enter engine already use via currentElement).
+  const pending = state.field(pendingElement, false) ?? null;
+  const pendLine = pending ? doc.lineAt(pending.pos).number : -1;
   const decos = [];
   for (const { line, type } of classifyDoc(lines)) {
-    // Blank lines get no decoration (D-03: visible, never collapsed).
-    if (type === "blank") continue;
+    if (type === "blank") {
+      // D-03: blanks stay visible/uncollapsed. Only the pending line gets an indent class
+      // (no conceal — no content yet); every other blank stays flush-left.
+      if (pending && line === pendLine)
+        decos.push(Decoration.line({ class: `fountain-${pending.element}` }).range(doc.line(line).from));
+      continue;
+    }
     const l = doc.line(line);
     decos.push(Decoration.line({ class: `fountain-${type}` }).range(l.from));
     // hideAll: conceal on every line (incl. caret). Otherwise conceal everywhere except
