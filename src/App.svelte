@@ -13,6 +13,9 @@
     toggleNavigator,
   } from "./lib/components/SceneNavigator.svelte";
   import FindReplacePanel from "./lib/components/FindReplacePanel.svelte";
+  import SettingsPanel from "./lib/components/SettingsPanel.svelte";
+  import { hideForcingMarks, hideMarksCompartment } from "./lib/editor/decorations";
+  import { settings } from "./lib/settings";
   import {
     setProjectPath,
     markDirty,
@@ -174,6 +177,18 @@
     view.focus();
   }
 
+  // Apply the persisted "Hide forcing marks" preference to the live editor: runs once
+  // the view mounts (initial persisted value) and on every toggle — reconfiguring the
+  // compartment (seeded true in baseExtensions, 01-11) with no reload.
+  $effect(() => {
+    const hide = $settings.hideForcingMarks;
+    if (view) {
+      view.dispatch({
+        effects: hideMarksCompartment.reconfigure(hideForcingMarks.of(hide)),
+      });
+    }
+  });
+
   $effect(() => () => view?.destroy());
 
   // Window lifecycle: flush on blur, and flush-then-close on quit so the final write
@@ -235,7 +250,10 @@
       <main class="field"><div class="mount" bind:this={host}></div></main>
     </div>
     <SaveErrorBanner />
-    <StatusBar />
+    <div class="footer">
+      <StatusBar />
+      <SettingsPanel />
+    </div>
   </div>
 {/if}
 
@@ -253,6 +271,17 @@
     flex: 1;
     display: flex;
     min-height: 0;
+  }
+  /* StatusBar fills the row; the settings gear sits at the trailing edge, same chrome. */
+  .footer {
+    display: flex;
+    align-items: stretch;
+    background: var(--color-chrome);
+    border-top: 1px solid var(--color-border);
+  }
+  .footer :global(.status) {
+    flex: 1;
+    border-top: none;
   }
   .nav-wrap {
     position: relative;
