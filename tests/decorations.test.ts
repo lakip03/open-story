@@ -1,6 +1,11 @@
 import { EditorState } from "@codemirror/state";
+import { EditorView } from "@codemirror/view";
 import { describe, expect, test } from "vitest";
-import { concealMark, fountainDecorations } from "../src/lib/editor/decorations";
+import {
+  concealMark,
+  fountainDecorations,
+  hideForcingMarks,
+} from "../src/lib/editor/decorations";
 
 describe("concealMark — the single leading forcing-mark char to hide (Obsidian-style)", () => {
   test("character cue: @ is the concealed mark", () => {
@@ -42,22 +47,36 @@ function concealCount(state: EditorState): number {
 describe("build — conceals marks off the caret line, reveals on it (D-02, render-only)", () => {
   const doc = "@SARAH\nHello."; // forced character cue then dialogue
 
-  test("caret elsewhere: the @ mark is concealed", () => {
+  test("reveal mode, caret elsewhere: the @ mark is concealed", () => {
     const state = EditorState.create({
       doc,
-      extensions: [fountainDecorations],
+      extensions: [fountainDecorations, hideForcingMarks.of(false)],
       selection: { anchor: doc.length }, // caret on the dialogue line
     });
     expect(concealCount(state)).toBe(1);
   });
 
-  test("caret on the marked line: the @ mark is revealed (no conceal)", () => {
+  test("reveal mode, caret on the marked line: the @ mark is revealed (no conceal)", () => {
     const state = EditorState.create({
       doc,
-      extensions: [fountainDecorations],
+      extensions: [fountainDecorations, hideForcingMarks.of(false)],
       selection: { anchor: 0 }, // caret on the @SARAH line
     });
     expect(concealCount(state)).toBe(0);
+  });
+
+  test("always-hide ON (default): the @ mark stays concealed even on the caret line", () => {
+    const state = EditorState.create({
+      doc,
+      extensions: [fountainDecorations], // facet defaults to true
+      selection: { anchor: 0 }, // caret on the @SARAH line
+    });
+    expect(concealCount(state)).toBe(1);
+  });
+
+  test("atomicRanges provider is registered from the conceal field", () => {
+    const state = EditorState.create({ doc, extensions: [fountainDecorations] });
+    expect(state.facet(EditorView.atomicRanges).length).toBeGreaterThanOrEqual(1);
   });
 
   test("canonical buffer is never mutated (D-02)", () => {
