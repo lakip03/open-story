@@ -1,6 +1,16 @@
-import { StateField, type EditorState } from "@codemirror/state";
+import { Compartment, Facet, StateField, type EditorState } from "@codemirror/state";
 import { Decoration, type DecorationSet, EditorView } from "@codemirror/view";
 import { classifyDoc, type FountainElement } from "./classify";
+
+// Preference facet: true = conceal the forcing mark on EVERY line incl. the caret line
+// (always-hide, the caret-bug fix); false = reveal-on-caret (the prior 01-08 behavior).
+// Combined value is the last provider's boolean, defaulting to true when nothing provides.
+export const hideForcingMarks = Facet.define<boolean, boolean>({
+  combine: (values) => (values.length ? values[values.length - 1] : true),
+});
+
+// Reconfigured at runtime from the settings store by plan 01-12.
+export const hideMarksCompartment = new Compartment();
 
 // EDIT-03: render the canonical Fountain buffer as an industry-formatted page using
 // per-line CSS classes. Decorations add classes only — they NEVER edit the buffer,
@@ -32,15 +42,16 @@ function build(state: EditorState): DecorationSet {
   const lines: string[] = [];
   for (let i = 1; i <= doc.lines; i++) lines.push(doc.line(i).text);
   const cursorLine = doc.lineAt(state.selection.main.head).number;
+  const hideAll = state.facet(hideForcingMarks);
   const decos = [];
   for (const { line, type } of classifyDoc(lines)) {
     // Blank lines get no decoration (D-03: visible, never collapsed).
     if (type === "blank") continue;
     const l = doc.line(line);
     decos.push(Decoration.line({ class: `fountain-${type}` }).range(l.from));
-    // Conceal the forcing mark everywhere except the caret line, where it must stay
-    // editable. Render-only: the buffer is untouched (D-02).
-    if (line !== cursorLine && concealMark(type, l.text)) {
+    // hideAll: conceal on every line (incl. caret). Otherwise conceal everywhere except
+    // the caret line, where the mark stays editable. Render-only: buffer untouched (D-02).
+    if ((hideAll || line !== cursorLine) && concealMark(type, l.text)) {
       decos.push(Decoration.replace({}).range(l.from, l.from + 1));
     }
   }
@@ -53,6 +64,19 @@ function build(state: EditorState): DecorationSet {
  *  length; upgrade path is a viewport-only ViewPlugin if profiling shows lag (RESEARCH A7). */
 export const fountainDecorations = StateField.define<DecorationSet>({
   create: (state) => build(state),
-  update: (deco, tr) => (tr.docChanged || tr.selection ? build(tr.state) : deco),
-  provide: (f) => EditorView.decorations.from(f),
+  update: (deco, tr) => {
+    const hideAll = tr.state.facet(hideForcingMarks);
+    const facetChanged = tr.startState.facet(hideForcingMarks) !== hideAll;
+    // With always-hide the conceal no longer depends on the caret line — DO NOT rebuild on
+    // selection (removes the per-caret-move reflow that dropped the caret off-by-one). Still
+    // rebuild on doc change, on the facet flip, and (reveal mode only) on selection.
+    return tr.docChanged || facetChanged || (!hideAll && tr.selection) ? build(tr.state) : deco;
+  },
+  // atomicRanges from the same field makes the caret skip each concealed mark as one unit
+  // (fixes Left/Right/Home landing inside the hidden glyph). Zero-width line decorations are
+  // inert as atomic ranges. This was the missing piece — previously zero providers.
+  provide: (f) => [
+    EditorView.decorations.from(f),
+    EditorView.atomicRanges.of((view) => view.state.field(f)),
+  ],
 });
