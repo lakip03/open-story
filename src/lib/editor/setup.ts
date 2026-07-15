@@ -9,7 +9,7 @@ import {
 } from "@codemirror/view";
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { search, getSearchQuery } from "@codemirror/search";
-import { fountainDecorations } from "./decorations";
+import { fountainDecorations, hideForcingMarks, hideMarksCompartment } from "./decorations";
 import { elementKeys, pendingElement, elementStatus } from "./elements";
 import { smartTypeExt } from "./smarttype";
 import "./screenplay.css";
@@ -79,6 +79,8 @@ export const baseExtensions: Extension[] = [
   EditorView.lineWrapping,
   // Render the canonical Fountain buffer as an industry-formatted page (EDIT-03).
   fountainDecorations,
+  // Always-hide default; placeholder value the settings store reconfigures at runtime (01-12).
+  hideMarksCompartment.of(hideForcingMarks.of(true)),
   // Tab/Enter element engine (EDIT-01, KEY-01): Prec.highest keymap + pending-element
   // state + the status-bar element tracker. One element-truth source (classifyDoc).
   elementKeys,
