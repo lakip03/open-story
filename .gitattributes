@@ -1,0 +1,4 @@
+# Keep the whole repo LF. The Fountain golden fixtures in tests/corpus are
+# byte-sensitive, and Windows CI (autocrlf) would otherwise check them out as
+# CRLF — the trailing \r breaks the section regex in buildSceneIndex.
+* text=auto eol=lf
