@@ -1,0 +1,28 @@
+[package]
+name = "open-story"
+version = "0.1.0"
+description = "Open Story"
+edition = "2021"
+license = "MIT"
+
+[lib]
+name = "open_story_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+tempfile = "3"
+time = { version = "0.3", features = ["formatting", "local-offset"] }
+
+# Linux-only: enable native WebKitGTK spellcheck (RESEARCH Pattern 6).
+# Pin MUST match the version wry links or the Linux build fails with a
+# duplicate webkit2gtk-sys error (RESEARCH Pitfall 6). Verified via
+# `cargo tree -i webkit2gtk --target x86_64-unknown-linux-gnu`: wry 0.55.1 -> 2.0.2.
+[target.'cfg(target_os = "linux")'.dependencies]
+webkit2gtk = "=2.0.2"
